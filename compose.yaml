@@ -1,0 +1,50 @@
+# Podman Compose（与 Docker Compose v3 兼容）
+#
+# 依赖：必须安装 compose 提供方之一，否则 `podman compose` 会报
+# "looking up compose provider failed"。推荐：
+#   pip install --user podman-compose
+# 并确保 PATH 包含 ~/.local/bin（见 README.md）。
+#
+# 启动：podman compose up -d   或   podman-compose up -d
+# 停止：podman compose down    或   podman-compose down
+
+services:
+  gerrit:
+    image: docker.io/gerritcodereview/gerrit
+    ports:
+      - "29418:29418"
+      # 主机端口须 >=1024（rootless Podman 不能绑定 80）
+      - "8080:8080"
+    depends_on:
+      - ldap
+    volumes:
+      # :U 让 Podman 把挂载目录属主交给容器用户（镜像以 gerrit 用户运行，否则无法在 etc 下建 mail 等目录）
+      - ./config/etc:/var/gerrit/etc:U
+      - ./config/git:/var/gerrit/git:U
+      - ./config/db:/var/gerrit/db:U
+      - ./config/index:/var/gerrit/index:U
+      - ./config/cache:/var/gerrit/cache:U
+    environment:
+      - CANONICAL_WEB_URL=http://localhost:8080
+    # command: init
+
+  ldap:
+    image: docker.io/osixia/openldap
+    ports:
+      # 主机端口须 >=1024（rootless 不能绑定 389/636）
+      - "1389:389"
+      - "1636:636"
+    environment:
+      - LDAP_ADMIN_PASSWORD=admin
+      # 与 ldap/bootstrap.ldif、Gerrit ldap.*Base 中的 dc=nokia,dc=org 一致（新卷初始化）
+      - LDAP_DOMAIN=nokia.org
+    volumes:
+      - ./config/ldap/var:/var/lib/ldap
+      - ./config/ldap/etc:/etc/ldap/slapd.d
+
+  ldap-admin:
+    image: docker.io/osixia/phpldapadmin
+    ports:
+      - "6443:443"
+    environment:
+      - PHPLDAPADMIN_LDAP_HOSTS=ldap

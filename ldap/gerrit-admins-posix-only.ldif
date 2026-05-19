@@ -1,0 +1,14 @@
+# 若早期已导入 groupOfNames 版 gerrit-admins，需删除后重建为 posixGroup（或整库重建）。
+# 执行（LDAP 容器内 389 端口）:
+#   ldapdelete -x -H ldap://127.0.0.1:389 -D cn=admin,dc=nokia,dc=org -w admin \
+#     cn=gerrit-admins,ou=groups,dc=nokia,dc=org
+# 然后重新 ldapadd 仓库中的 ldap/bootstrap.ldif 里 gerrit-admins 条目，
+# 或: ldapadd ... < 仅含 gerrit-admins 的 LDIF 片段
+
+dn: cn=gerrit-admins,ou=groups,dc=nokia,dc=org
+objectClass: posixGroup
+objectClass: top
+cn: gerrit-admins
+gidNumber: 9999
+memberUid: admin
+description: Gerrit admins (posixGroup + memberUid for RFC2307 default groupMemberPattern)

@@ -1,0 +1,53 @@
+# OpenLDAP 初始数据：仅两个账号 admin / demo（密码与用户名相同，SSHA 仅用于开发）；
+# 管理员组 gerrit-admins 仅含 admin，供 Gerrit [capability] 绑定 ldap/gerrit-admins。
+# 在 LDAP 容器启动并完成 gerrit.config / secure.config 部署后执行:
+#   ./scripts/service.sh bootstrap   或   ./scripts/service.sh start --bootstrap
+#
+# 登录名与密码（开发环境）:
+#   admin / admin   — 在组 gerrit-admins 中，具备站点级管理员能力
+#   demo / demo     — 普通用户，不在管理员组
+# 导入后请尽快修改 userPassword。若需全新 LDAP 数据，清空 config/ldap/{var,etc} 后重新 up。
+
+dn: ou=people,dc=nokia,dc=org
+objectClass: organizationalUnit
+objectClass: top
+ou: people
+
+dn: ou=groups,dc=nokia,dc=org
+objectClass: organizationalUnit
+objectClass: top
+ou: groups
+
+dn: uid=admin,ou=people,dc=nokia,dc=org
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: admin
+cn: admin
+sn: admin
+displayName: admin
+mail: admin@localhost
+# 密码: admin（SHA1+salt SSHA）
+userPassword: {SSHA}Kn53v+is0Ne5kzyhTtGouG2YbJIUFzE7
+
+dn: uid=demo,ou=people,dc=nokia,dc=org
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+uid: demo
+cn: demo
+sn: demo
+displayName: demo
+mail: demo@localhost
+# 密码: demo（SHA1+salt SSHA）
+userPassword: {SSHA}fJYZcm1w11fbJlIV5kbb7NLKs7GnydV1
+
+dn: cn=gerrit-admins,ou=groups,dc=nokia,dc=org
+objectClass: posixGroup
+objectClass: top
+cn: gerrit-admins
+gidNumber: 9999
+memberUid: admin
+description: Gerrit site admins (posixGroup + memberUid for RFC2307 groupMemberPattern)
